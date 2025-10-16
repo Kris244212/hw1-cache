@@ -1,0 +1,126 @@
+using System;
+using System.Collections.Generic;
+
+public class Cache<T> where T : class, new()
+{
+    private readonly int capacity;
+    private readonly Dictionary<string, (T Item, DateTime AddedAt)> cache;
+
+    public Cache(int capacity)
+    {
+        this.capacity = capacity;
+        cache = new Dictionary<string, (T, DateTime)>();
+    }
+
+    public void Add(string key, T item)
+    {
+        if (cache.Count >= capacity)
+        {
+            RemoveOldest();
+        }
+        cache[key] = (item, DateTime.Now);
+    }
+
+    public T Get(string key)
+    {
+        return cache.ContainsKey(key) ? cache[key].Item : null;
+    }
+
+    private void RemoveOldest()
+    {
+        string oldestKey = null;
+        DateTime oldestTime = DateTime.MaxValue;
+
+        foreach (var entry in cache)
+        {
+            if (entry.Value.AddedAt < oldestTime)
+            {
+                oldestTime = entry.Value.AddedAt;
+                oldestKey = entry.Key;
+            }
+        }
+
+        if (oldestKey != null)
+            cache.Remove(oldestKey);
+    }
+
+    public List<T> Sort(Func<T, T, int> compare)
+    {
+        List<T> list = new List<T>();
+        foreach (var kv in cache)
+            list.Add(kv.Value.Item);
+
+        // Сортування бульбашкою
+        for (int i = 0; i < list.Count - 1; i++)
+        {
+            for (int j = 0; j < list.Count - i - 1; j++)
+            {
+                if (compare(list[j], list[j + 1]) > 0)
+                {
+                    var temp = list[j];
+                    list[j] = list[j + 1];
+                    list[j + 1] = temp;
+                }
+            }
+        }
+
+        return list;
+    }
+}
+using System;
+using System.Collections.Generic;
+
+class Program
+{
+    static void Main()
+    {
+        Cache<User> cache = new Cache<User>(3);
+
+        cache.Add("1", new User("Іван", 25));
+        cache.Add("2", new User("Марія", 19));
+        cache.Add("3", new User("Олег", 30));
+        cache.Add("4", new User("Світлана", 27)); // Найстаріший елемент видалиться
+
+        Console.WriteLine("Кеш після додавання елементів:");
+        foreach (var u in cache.Sort((a, b) => a.Age.CompareTo(b.Age)))
+        {
+            Console.WriteLine(u);
+        }
+    }
+}
+
+public class User
+{
+    public string Name { get; set; }
+    public int Age { get; set; }
+
+    public User(string name, int age)
+    {
+        Name = name;
+        Age = age;
+    }
+
+    public override string ToString()
+    {
+        return $"{Name}, {Age} років";
+    }
+}
+# Домашнє завдання: Узагальнений кеш `Cache<T>`
+
+## Мета роботи
+Розробити узагальнений кеш, який підтримує обмеження типів, видалення старих елементів і сортування без LINQ.
+
+## Завдання
+1. Створити клас `Cache<T>` з обмеженнями (`where T : class, new()`).
+2. Реалізувати алгоритм видалення найстарішого елемента при переповненні.
+3. Реалізувати власний алгоритм сортування (бульбашковий).
+4. Продемонструвати роботу на прикладі класу `User`.
+
+## Код
+Код реалізовано у файлах `Cache.cs` та `Program.cs`.
+
+## Результат виконання
+Після запуску програми відображається відсортований список користувачів за віком.
+
+## Висновок
+У результаті виконання завдання створено універсальний кеш, який реалізує обмеження типів, видалення старих елементів та власний алгоритм сортування.
